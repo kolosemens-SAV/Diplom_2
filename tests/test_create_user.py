@@ -1,4 +1,5 @@
 import allure
+
 from api.user_api import UserApi
 from helpers.data_generator import generate_random_email, generate_random_name
 
@@ -11,12 +12,11 @@ class TestCreateUser:
         email = generate_random_email()
         response = UserApi.register(email, "password123", generate_random_name())
 
-        access_token = response.json().get("accessToken")
-        user_cleanup(access_token)
+        # Регистрируем через тест (шаг регистрации), а удаляем через фикстуру
+        user_cleanup(response.json()["accessToken"])
 
         assert response.status_code == 200
         assert response.json()["success"] is True
-        assert access_token is not None
         assert "accessToken" in response.json()
 
     @allure.title("Создание уже зарегистрированного пользователя")
@@ -33,15 +33,10 @@ class TestCreateUser:
 
     @allure.title("Создание пользователя без обязательного поля")
     def test_create_user_without_required_field(self):
-        import requests
-        from config import BASE_URL
-
-        response = requests.post(
-            f"{BASE_URL}/auth/register",
-            json={
-                "email": generate_random_email(),
-                "password": "password123"
-            }
+        response = UserApi.register(
+            email=generate_random_email(),
+            password="password123",
+            name=""
         )
 
         assert response.status_code == 403
